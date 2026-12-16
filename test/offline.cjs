@@ -141,6 +141,16 @@ const server = express()
     await require("./relatorios.cjs")(contexto);
     await offline(a, false);
     await done(a);
+
+    const registros = await read(a);
+    const vendas = registros.filter((r) => r.method === "Fiado");
+    assert.equal(vendas.length, 1);
+    const [venda] = vendas;
+    assert.equal(venda.amount, 4400);
+    const baixas = registros.filter((r) => r.parent === venda.id);
+    assert.deepEqual(baixas.map((r) => r.amount), [2000]);
+    assert.equal(registros.find((r) => r.type === "prod").qty, 30);
+    console.log("Sincronização • lote, venda e baixa conferidos no servidor");
   } finally {
     await browser.close();
     if (server) server.close();
