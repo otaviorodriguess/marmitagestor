@@ -322,6 +322,62 @@ function list(a, t, more = false) {
     ) + (a.map(entry).join("") || empty("Nenhum registro neste período.")),
   );
 }
+function reports(a) {
+  const s = stats(a);
+  const group = (name, type, key, total) =>
+    card(
+      head(name) +
+        ([
+          ...new Set(
+            a
+              .filter((r) => r.type === type && r.method !== "Fiado")
+              .map((r) => r[key]),
+          ),
+        ]
+          .map((k) => {
+            const v = sum(
+              a.filter(
+                (r) => r.type === type && r[key] === k && r.method !== "Fiado",
+              ),
+            );
+            return (
+              line(esc(k), `<b>${amt(v)}</b>`, "item") +
+              `<progress value="${v}" max="${total}"></progress>`
+            );
+          })
+          .join("") || empty("Sem lançamentos.")),
+    );
+  return (
+    card(
+      head("Resumo financeiro") +
+        [
+          "Entradas recebidas",
+          "Saídas",
+          "Saldo de caixa",
+          "Fiado do período em aberto",
+        ]
+          .map((t, i) =>
+            line(
+              t,
+              `<b>${amt([s.incoming, s.out, s.net, s.pending][i])}</b>`,
+              "item",
+            ),
+          )
+          .join("") +
+        '<p>Saldo de caixa é a diferença entre recebimentos e pagamentos. Não representa necessariamente o lucro.</p><div class="actions">' +
+        btn("pdf", icon("file-down") + "PDF", "soft") +
+        btn("excel", icon("file-down") + "Excel", "soft") +
+        "</div>",
+    ) +
+    `<div class="grid">${group("Entradas por pagamento", "in", "method", s.incoming)}${group("Gastos por categoria", "out", "category", s.out)}</div>` +
+    production(a, true) +
+    btn(
+      "calc",
+      icon("calculator") + "Calcular custo por marmita",
+      "primary wide",
+    )
+  );
+}
 function fiado() {
   const open = debts(rows).sort((a, b) => a.due.localeCompare(b.due));
   return (
@@ -351,7 +407,7 @@ function render() {
   const a = selected(),
     moves = a.filter((r) => r.type !== "prod"),
     name = esc(user?.name || "Marmitaria da Ana");
-  const nav = pages.slice(0, 4)
+  const nav = pages
     .map((p, i) =>
       btn("go", icon(navIcons[i]) + p, page === i ? "current" : "", i),
     )
@@ -402,6 +458,7 @@ function render() {
         "Lotes de produção",
       );
   if (page === 3) content = fiado();
+  if (page === 4) content = reports(a);
   $("#root").innerHTML =
     `<aside>${logo}<nav>${nav}</nav>${btn("settings", icon("settings") + "Configurações", "config")}</aside><main><header>${logo}<div class="store">${icon("store")}${name}</div>${user ? "" : btn("settings", "Demonstração", "badge")}${btn("settings", esc((user?.name || "Ana").slice(0, 1).toUpperCase()), "avatar")}</header><div class="top"><div><h1>${page ? pages[page] : "Visão geral"}</h1>${page === 3 ? "" : `<small class="date">${label}</small>`}</div>${page === 3 ? "" : filters()}</div>${content}</main>`;
   paint();
@@ -674,6 +731,55 @@ function settings() {
       (user ? "" : btn("reset", "Restaurar exemplos", "link wide")),
   );
 }
+async function report(type) {
+  const a = selected(),
+    s = stats(a);
+  const data = [
+    [user?.name || "Demonstração", ...range().map(br)],
+    [
+      "Entradas",
+      "Saídas",
+      "Saldo",
+      "A receber*",
+      "Produzidas",
+      "Vendidas",
+      "Restantes",
+    ],
+    [
+      s.incoming / 100,
+      s.out / 100,
+      s.net / 100,
+      s.pending / 100,
+      s.made,
+      s.sold,
+      s.made - s.sold,
+    ],
+    ["* Vendas do período ainda em aberto"],
+    [
+      "Data",
+      "Descrição",
+      "Cliente",
+      "Pagamento",
+      "Caixa (R$)",
+      "Fiado (R$)",
+      "Quantidade",
+      "Observação",
+    ],
+    ...a.map((r) => [
+      br(r.date),
+      title(r),
+      r.client || "",
+      r.method || "",
+      r.method === "Fiado" ? 0 : (r.amount / 100) * (r.type === "out" ? -1 : 1),
+      r.method === "Fiado" ? r.amount / 100 : 0,
+      r.qty || "",
+      r.note || "",
+    ]),
+  ];
+  await (
+    await import("/reports.js")
+  ).download(type, data, "MarmitaGestor-" + range().join("-"));
+}
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-a]");
   if (!el || busy) return;
@@ -751,6 +857,10 @@ document.addEventListener("click", async (e) => {
           "_blank",
           "noopener",
         );
+        return;
+      case "pdf":
+      case "excel":
+        await report(a);
         return;
       case "calc":
         return calc();
