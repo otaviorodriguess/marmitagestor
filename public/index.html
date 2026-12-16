@@ -9,6 +9,11 @@
     <title>MarmitaGestor</title>
     <meta name="theme-color" content="#125847" />
     <link rel="icon" href="/logo.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="MarmitaGestor" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple.png" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -16,6 +21,7 @@
     <div id="root">Carregando a marmitaria…</div>
     <dialog></dialog>
     <div id="toast" role="status"></div>
+    <script type="module" src="/pwa.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

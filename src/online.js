@@ -401,7 +401,7 @@ function render() {
   if (!user) {
     document.querySelector("#root").innerHTML =
       '<section style="width:min(92vw,390px);margin:12vh auto;padding:28px;text-align:center"><div class="logo"><img src="/logo.svg" alt="">Marmita<span>Gestor</span></div><img src="/meal.png" width="160" alt=""><h1>Minha marmitaria</h1><p>Entre para acessar seu caixa ou crie uma conta com seu convite.</p>' +
-      btn("login","Entrar","primary wide") + btn("signup","Criar conta","soft wide") + '</section>';
+      btn("login","Entrar","primary wide") + btn("signup","Criar conta","soft wide") + '<button type="button" class="installApp"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Instalar app</button></section>';
     return;
   }
   const a = selected(),
@@ -460,7 +460,7 @@ function render() {
   if (page === 3) content = fiado();
   if (page === 4) content = reports(a);
   $("#root").innerHTML =
-    `<aside>${logo}<nav>${nav}</nav>${btn("settings", icon("settings") + "Configurações", "config")}</aside><main><header>${logo}<div class="store">${icon("store")}${name}</div>${user ? "" : btn("settings", "Demonstração", "badge")}${btn("settings", esc((user?.name || "Ana").slice(0, 1).toUpperCase()), "avatar")}</header><div class="top"><div><h1>${page ? pages[page] : "Visão geral"}</h1>${page === 3 ? "" : `<small class="date">${label}</small>`}</div>${page === 3 ? "" : filters()}</div>${content}</main>`;
+    `<aside>${logo}<nav>${nav}</nav>${btn("settings", icon("settings") + "Configurações", "config")}</aside><main><header>${logo}<div class="store">${icon("store")}${name}</div>${user ? "" : btn("settings", "Demonstração", "badge")}<button type="button" class="installApp"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Instalar app</button>${btn("settings", esc((user?.name || "Ana").slice(0, 1).toUpperCase()), "avatar")}</header><div class="top"><div><h1>${page ? pages[page] : "Visão geral"}</h1>${page === 3 ? "" : `<small class="date">${label}</small>`}</div>${page === 3 ? "" : filters()}</div>${content}</main>`;
   paint();
 }
 function field(label, key, type = "text", value = "", attrs = "") {
@@ -937,3 +937,5 @@ const invite=location.hash.slice(1);
 if(invite)history.replaceState(null,"","/");
 
 
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
