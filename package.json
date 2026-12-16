@@ -1,0 +1,7 @@
+{
+ "name":"marmitagestor","version":"1.0.0","private":true,"type":"module",
+ "engines":{"node":">=24"},
+ "scripts":{"build":"node build.cjs","start":"npm run build && node test/demo.cjs","test":"npm run build && node test/offline.cjs"},
+ "dependencies":{"@vercel/blob":"2.9.0","lucide":"1.92.0","jspdf":"4.2.1","jspdf-autotable":"5.0.9","write-excel-file":"4.1.17"},
+ "devDependencies":{"esbuild":"0.28.2","express":"5.3.0","playwright":"^1.58.0"}
+}
