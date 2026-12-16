@@ -119,7 +119,7 @@ const dialog = $("dialog"),
     "chart-no-axes-combined",
   ];
 const sizes = ["Pequena", "Média", "Grande", "Especial"],
-  methods = ["Pix", "Dinheiro", "Cartão"],
+  methods = ["Pix", "Dinheiro", "Cartão", "Fiado"],
   expenses = [
     "Ingredientes",
     "Carnes",
@@ -322,6 +322,25 @@ function list(a, t, more = false) {
     ) + (a.map(entry).join("") || empty("Nenhum registro neste período.")),
   );
 }
+function fiado() {
+  const open = debts(rows).sort((a, b) => a.due.localeCompare(b.due));
+  return (
+    card(
+      head("Total a receber", btn("credit", "+ Novo fiado", "link")) +
+        `<h1>${amt(sum(open, (r) => balance(r)))}</h1><p>Todos os períodos · ${open.length} em aberto</p>` +
+        (open
+          .map(
+            (r) =>
+              `<div class="debt">${line(`<b>${esc(r.client)}</b>`, `<b>${amt(balance(r))}</b>`)}<small class="${r.due < today() ? "loss" : ""}">${r.due < today() ? "Venceu" : "Vence"} em ${br(r.due)} · ${esc(title(r))}</small>${line(btn("detail", "Detalhes", "link", r.id), btn("whats", icon("message-circle") + "Cobrar", "soft", r.id) + btn("pay", "Receber", "primary", r.id))}</div>`,
+          )
+          .join("") || empty("Nenhum fiado em aberto.")),
+    ) +
+    list(
+      rows.filter((r) => r.parent || r.method === "Fiado"),
+      "Histórico de fiado",
+    )
+  );
+}
 function render() {
   if (!user) {
     document.querySelector("#root").innerHTML =
@@ -332,7 +351,7 @@ function render() {
   const a = selected(),
     moves = a.filter((r) => r.type !== "prod"),
     name = esc(user?.name || "Marmitaria da Ana");
-  const nav = pages.slice(0, 3)
+  const nav = pages.slice(0, 4)
     .map((p, i) =>
       btn("go", icon(navIcons[i]) + p, page === i ? "current" : "", i),
     )
@@ -357,7 +376,7 @@ function render() {
   if (page === 1)
     content =
       hero(a) +
-      `<div class="chips">${["Todos", "Entradas", "Saídas"].map((t) => btn("filter", t, t === filter ? "soft" : "", t)).join("")}</div>` +
+      `<div class="chips">${["Todos", "Entradas", "Saídas", "Fiado"].map((t) => btn("filter", t, t === filter ? "soft" : "", t)).join("")}</div>` +
       list(
         moves.filter(
           (r) =>
@@ -382,6 +401,7 @@ function render() {
         a.filter((r) => r.type === "prod"),
         "Lotes de produção",
       );
+  if (page === 3) content = fiado();
   $("#root").innerHTML =
     `<aside>${logo}<nav>${nav}</nav>${btn("settings", icon("settings") + "Configurações", "config")}</aside><main><header>${logo}<div class="store">${icon("store")}${name}</div>${user ? "" : btn("settings", "Demonstração", "badge")}${btn("settings", esc((user?.name || "Ana").slice(0, 1).toUpperCase()), "avatar")}</header><div class="top"><div><h1>${page ? pages[page] : "Visão geral"}</h1>${page === 3 ? "" : `<small class="date">${label}</small>`}</div>${page === 3 ? "" : filters()}</div>${content}</main>`;
   paint();
@@ -703,9 +723,12 @@ document.addEventListener("click", async (e) => {
       case "prod":
       case "in":
       case "out":
+      case "credit":
         return edit(a);
       case "detail":
         return detail(r);
+      case "pay":
+        return edit("in", {}, r);
       case "edit":
         return edit(r.type, r);
       case "delete":
@@ -719,6 +742,16 @@ document.addEventListener("click", async (e) => {
             await save(rows.filter((p) => p.id !== id));
           },
         );
+      case "whats":
+        window.open(
+          "https://wa.me/?text=" +
+            encodeURIComponent(
+              `Olá, ${r.client}! O saldo em aberto da compra de ${br(r.date)} é de ${money(balance(r))}, com vencimento em ${br(r.due)}. Podemos combinar o pagamento?`,
+            ),
+          "_blank",
+          "noopener",
+        );
+        return;
       case "calc":
         return calc();
       case "settings":
