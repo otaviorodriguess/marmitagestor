@@ -127,6 +127,12 @@ npm start
 
 Abra [127.0.0.1:4317](http://127.0.0.1:4317). Essa edição mantém seu próprio banco SQLite e não sincroniza com a conta da nuvem.
 
+### Publicação pelo GitHub
+
+A Vercel acompanha a branch **main** deste repositório. A cada push, ela executa `npm run build`, publica a pasta `public` e disponibiliza as funções de `api/`. Quando a implantação termina com sucesso, o [endereço do app](https://marmitagestor-tavin.vercel.app/) passa a servir a nova versão.
+
+Use outras branches para prévias. As credenciais do armazenamento de produção ficam restritas ao ambiente de produção. Para conferir qual revisão está no ar, compare o identificador do commit no GitHub com o da implantação na Vercel.
+
 ### Publicar uma instância própria
 
 1. Importe a raiz do repositório na Vercel com o preset **Other**, Node.js 24, build `npm run build` e saída `public`.
