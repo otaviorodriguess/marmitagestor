@@ -105,7 +105,14 @@ npx playwright install chromium
 npm test
 ```
 
-Os testes usam um servidor local com duas sessões isoladas do Chromium. Cobrem recarga offline, vendas em aparelhos diferentes, conflito de edição, resposta perdida e envio de comprovantes.
+A suíte abre duas sessões isoladas do Chromium e usa um servidor local em memória. Os testes rodam sem acesso à conta de produção.
+
+| Cenário | O que o teste verifica |
+| --- | --- |
+| [🍱 Produção](test/producao.cjs) | A tentativa de vender 31 marmitas de um lote de 30 mantém o estoque intacto. |
+| [💰 Fiado](test/fiado.cjs) | De uma venda de R$ 44, só os R$ 20 pagos entram no caixa. Os R$ 24 restantes continuam em aberto. |
+| [📊 Relatórios](test/relatorios.cjs) | Mesmo sem internet, os arquivos têm a extensão e a assinatura esperadas para PDF e XLSX. |
+| [🔄 Sincronização](test/offline.cjs) | Dois aparelhos conciliam vendas e resolvem conflitos. O teste também simula resposta perdida e confere os comprovantes, o lote e a baixa no servidor. |
 
 ### Rodar com SQLite
 
