@@ -57,5 +57,10 @@ const server=express().use(express.json({limit:'5mb'})).get('/api/me',(req,res)=
  await offline(a,false);await done(a)
  assert.equal((await read(a)).filter(r=>r.photo).length,2)
  console.log('queued receipts PASS')
+ await offline(a,true)
+ const contexto = {p:a,click,fill,submit}
+ await require("./producao.cjs")(contexto)
+ await offline(a,false)
+ await done(a)
  }finally{await browser.close();if(server)server.close()}
 })().catch(e=>{console.error(e.stack.slice(0,500));process.exitCode=1})
