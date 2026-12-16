@@ -249,6 +249,32 @@ function hero(a) {
   const { incoming, out, net } = stats(a);
   return `<div class="hero ${Math.abs(net) > 9999999 ? "large" : ""}"><div class="money">Saldo ${["do dia", "da semana", "do mês", "do período"][period]}${ib("hide", hidden ? "eye-off" : "eye", "Mostrar ou ocultar valores")}</div><strong>${amt(net)}</strong><div class="totals">${["Entradas", "Saídas"].map((t, i) => `<div>${tag(i ? "arrow-up-right" : "arrow-down-left", i ? "red" : "green")}<span>${t}<b>${amt(i ? out : incoming)}</b></span></div>`).join("")}</div></div><div class="actions">${btn("in", icon("plus") + "Nova entrada", "primary")}${btn("out", icon("minus") + "Nova saída", "negative")}</div>`;
 }
+function production(a, full = false) {
+  const { made, sold } = stats(a),
+    pct = made ? Math.round((sold * 100) / made) : 0;
+  return card(
+    head(
+      "Produção" + (period === 0 ? " de hoje" : ""),
+      full
+        ? ib("prod", "plus", "Registrar produção")
+        : btn("go", "Ver detalhes " + icon("chevron-right"), "link", 2),
+    ) +
+      `<div class="summary"><div class="ring" style="${made ? "" : "background:var(--edge);"}--pct:${pct}%"><b>${pct}%<small>vendidas</small></b></div><div>${["Produzidas", "Vendidas", "Restantes"].map((t, i) => line(`<span><i class="dot d${i}"></i>${t}</span>`, `<b>${[made, sold, made - sold][i]}</b>`)).join("")}</div></div>` +
+      (!made ? btn("prod", "Registrar produção", "link") : "") +
+      (full
+        ? sizes
+            .map((s) => {
+              const v = stats(a.filter((r) => r.size === s));
+              return line(
+                `<b>${s}</b>`,
+                `<span>${v.sold} de ${v.made} vendidas</span>`,
+                "item",
+              );
+            })
+            .join("")
+        : ""),
+  );
+}
 function chart() {
   const days = Array.from({ length: 7 }, (_, i) =>
     shift(period === 3 ? to : today(), i - 6),
@@ -306,7 +332,7 @@ function render() {
   const a = selected(),
     moves = a.filter((r) => r.type !== "prod"),
     name = esc(user?.name || "Marmitaria da Ana");
-  const nav = pages.slice(0, 2)
+  const nav = pages.slice(0, 3)
     .map((p, i) =>
       btn("go", icon(navIcons[i]) + p, page === i ? "current" : "", i),
     )
@@ -326,7 +352,7 @@ function render() {
   if (page === 0)
     content =
       hero(a) +
-      `<div class="grid">${chart()}</div>` +
+      `<div class="grid">${production(a)}${chart()}</div>` +
       list(moves.slice(0, 5), "Últimas movimentações", true);
   if (page === 1)
     content =
@@ -342,6 +368,19 @@ function render() {
                 r.type === (filter === "Entradas" ? "in" : "out")),
         ),
         "Movimentações",
+      );
+  if (page === 2)
+    content =
+      btn("prod", icon("plus") + "Registrar produção", "primary wide") +
+      production(a, true) +
+      btn(
+        "calc",
+        icon("calculator") + "Calcular custo por marmita",
+        "soft wide",
+      ) +
+      list(
+        a.filter((r) => r.type === "prod"),
+        "Lotes de produção",
       );
   $("#root").innerHTML =
     `<aside>${logo}<nav>${nav}</nav>${btn("settings", icon("settings") + "Configurações", "config")}</aside><main><header>${logo}<div class="store">${icon("store")}${name}</div>${user ? "" : btn("settings", "Demonstração", "badge")}${btn("settings", esc((user?.name || "Ana").slice(0, 1).toUpperCase()), "avatar")}</header><div class="top"><div><h1>${page ? pages[page] : "Visão geral"}</h1>${page === 3 ? "" : `<small class="date">${label}</small>`}</div>${page === 3 ? "" : filters()}</div>${content}</main>`;
@@ -410,7 +449,7 @@ function edit(type, r = {}, parent) {
     credit = type === "credit" || r.method === "Fiado";
   const categories = neg
     ? expenses
-    : ["Bebida", "Encomenda", "Outra receita"];
+    : ["Marmita", "Bebida", "Encomenda", "Outra receita"];
   const base = field(
     "Data",
     "date",
@@ -568,6 +607,36 @@ function detail(r) {
       btn("delete", icon("trash-2") + "Excluir registro", "loss wide", r.id),
   );
 }
+function calc() {
+  modal(
+    "Custo por marmita",
+    cash("Custo do lote (R$)") +
+      quantity(1) +
+      field(
+        "Preço unitário de venda (R$)",
+        "price",
+        "text",
+        "",
+        'inputmode="decimal"',
+      ) +
+      '<section id="result">Preencha os valores acima.</section>',
+  );
+  $("form").oninput = () => {
+    try {
+      const v = Object.fromEntries(new FormData($("form"))),
+        cost = cents(v.amount) / Number(v.qty),
+        price = cents(v.price);
+      if (!(v.qty > 0 && Number.isInteger(+v.qty)))
+        throw Error("Quantidade inválida.");
+      $("#result").innerHTML =
+        line("Custo unitário", money(cost)) +
+        line("Margem por unidade", money(price - cost)) +
+        line("Margem bruta", (((price - cost) / price) * 100).toFixed(1) + "%");
+    } catch {
+      $("#result").textContent = "Informe custo, quantidade e preço positivos.";
+    }
+  };
+}
 function settings() {
   modal(
     "Minha marmitaria",
@@ -631,6 +700,7 @@ document.addEventListener("click", async (e) => {
       case "hide":
         hidden = !hidden;
         break;
+      case "prod":
       case "in":
       case "out":
         return edit(a);
@@ -649,6 +719,8 @@ document.addEventListener("click", async (e) => {
             await save(rows.filter((p) => p.id !== id));
           },
         );
+      case "calc":
+        return calc();
       case "settings":
         return settings();
       case "theme":
