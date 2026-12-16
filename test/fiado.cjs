@@ -1,7 +1,8 @@
 const assert = require("node:assert/strict");
 
 module.exports = async function testarFiado({ p, click, fill, submit }) {
-  const saldo = async () => (await p.innerText(".hero strong")).replace(/\s/g, "");
+  const saldo = async () =>
+    (await p.innerText(".hero strong")).replace(/\s/g, "");
   const inicial = await saldo();
   await p.click('nav [data-id="3"]');
   await click(p, "credit");
@@ -11,7 +12,11 @@ module.exports = async function testarFiado({ p, click, fill, submit }) {
   await submit(p);
   await p.click('nav [data-id="0"]');
   assert.equal(await saldo(), inicial);
-  assert.deepEqual(await p.locator(".summary .line b").allTextContents(), ["30", "2", "28"]);
+  assert.deepEqual(await p.locator(".summary .line b").allTextContents(), [
+    "30",
+    "2",
+    "28",
+  ]);
 
   await p.click('nav [data-id="3"]');
   await click(p, "pay");
@@ -21,6 +26,9 @@ module.exports = async function testarFiado({ p, click, fill, submit }) {
   await p.reload();
   await p.waitForSelector(".hero");
   const inicialCentavos = Number(inicial.replace(/\D/g, ""));
-  assert.equal(Number((await saldo()).replace(/\D/g, "")), inicialCentavos + 2000);
+  assert.equal(
+    Number((await saldo()).replace(/\D/g, "")),
+    inicialCentavos + 2000,
+  );
   console.log("Fiado • só o pagamento parcial entrou no caixa");
 };

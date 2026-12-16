@@ -14,6 +14,10 @@ module.exports = async function testarProducao({ p, click, fill, submit }) {
   await p.waitForSelector("dialog .error:not(:empty)");
   assert.match(await p.innerText("dialog .error"), /Produção insuficiente/);
   await click(p, "close");
-  assert.deepEqual(await p.locator(".summary .line b").allTextContents(), ["30", "0", "30"]);
+  assert.deepEqual(await p.locator(".summary .line b").allTextContents(), [
+    "30",
+    "0",
+    "30",
+  ]);
   console.log("Produção • venda acima do estoque recusada sem alterar o lote");
 };

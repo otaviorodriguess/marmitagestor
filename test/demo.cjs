@@ -1,8 +1,12 @@
-const express=require('express')
-const {randomUUID:uid}=require('node:crypto')
-const iso=d=>d.toLocaleDateString('sv-SE')
-const today=()=>iso(new Date())
-const shift=(day,n)=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
+const express = require("express");
+const { randomUUID: uid } = require("node:crypto");
+const iso = (d) => d.toLocaleDateString("sv-SE");
+const today = () => iso(new Date());
+const shift = (day, n) => {
+  const d = new Date(day + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
 function demo() {
   const a = [];
   function add(type, amount, n, extra) {
@@ -55,15 +59,33 @@ function demo() {
   return a;
 }
 
-let account={email:'demo@example.invalid',name:'Marmitaria da Ana',rows:demo(),rev:0,applied:[]}
-express().use(express.json({limit:'5mb'}))
-.get('/api/me',(_,res)=>res.json(account))
-.post('/api/logout',(_,res)=>res.status(400).json('Esta é uma demonstração local. Feche a aba para sair.'))
-.post('/api/save',(req,res)=>{
-const {rows,rev,operation}=req.body
-if(rev!==account.rev)return res.status(409).json('Atualize os dados.')
-account={...account,rows,rev:rev+1,applied:[...account.applied,operation].slice(-256)}
-res.json(account)
-})
-.use(express.static('public'))
-.listen(4391,'127.0.0.1',()=>console.log('Demonstração em http://127.0.0.1:4391'))
+let account = {
+  email: "demo@example.invalid",
+  name: "Marmitaria da Ana",
+  rows: demo(),
+  rev: 0,
+  applied: [],
+};
+express()
+  .use(express.json({ limit: "5mb" }))
+  .get("/api/me", (_, res) => res.json(account))
+  .post("/api/logout", (_, res) =>
+    res
+      .status(400)
+      .json("Esta é uma demonstração local. Feche a aba para sair."),
+  )
+  .post("/api/save", (req, res) => {
+    const { rows, rev, operation } = req.body;
+    if (rev !== account.rev) return res.status(409).json("Atualize os dados.");
+    account = {
+      ...account,
+      rows,
+      rev: rev + 1,
+      applied: [...account.applied, operation].slice(-256),
+    };
+    res.json(account);
+  })
+  .use(express.static("public"))
+  .listen(4391, "127.0.0.1", () =>
+    console.log("Demonstração em http://127.0.0.1:4391"),
+  );
