@@ -61,6 +61,7 @@ const server=express().use(express.json({limit:'5mb'})).get('/api/me',(req,res)=
  const contexto = {p:a,click,fill,submit}
  await require("./producao.cjs")(contexto)
  await require("./fiado.cjs")(contexto)
+ await require("./relatorios.cjs")(contexto)
  await offline(a,false)
  await done(a)
  }finally{await browser.close();if(server)server.close()}
